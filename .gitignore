@@ -4,4 +4,5 @@ __pycache__/
 browser_profile/
 logs/*.csv
 logs/*.xlsx
+PANDUAN_LOKAL.md
 
