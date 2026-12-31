@@ -1,6 +1,8 @@
 """Titik masuk utama aplikasi automasi input data CKG ke SATUSEHAT."""
 
 from pathlib import Path
+import tkinter as tk
+from tkinter import filedialog, messagebox
 from playwright.sync_api import sync_playwright
 
 from config.mapping import NIK_COLUMN, TARGET_URL
@@ -10,64 +12,103 @@ from core.logger import ResultLogger
 from core.reader import load_patient_data, validate_columns
 
 
-DEFAULT_INPUT_FILE = "data/contoh_data_ckg.csv"
+def _create_tk_root() -> tk.Tk:
+    """Membuat root Tkinter tersembunyi agar dialog selalu muncul di depan."""
+    root = tk.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)
+    return root
+
+
+def _pick_input_file(root: tk.Tk) -> str:
+    """Membuka jendela Windows untuk memilih file Excel atau CSV."""
+    default_dir = Path("data").resolve()
+    return filedialog.askopenfilename(
+        parent=root,
+        title="Pilih File Data Pasien (Excel / CSV)",
+        initialdir=str(default_dir) if default_dir.exists() else None,
+        filetypes=[
+            ("Excel & CSV Files", "*.xlsx *.xls *.csv"),
+            ("Excel Files", "*.xlsx *.xls"),
+            ("CSV Files", "*.csv"),
+            ("All Files", "*.*"),
+        ],
+    )
 
 
 def main() -> None:
-    print("=== Automasi Input Data CKG SATUSEHAT ===")
-    user_input = input(
-        f"Masukkan path file Excel/CSV (Enter untuk default '{DEFAULT_INPUT_FILE}'): "
-    ).strip()
-    file_path = user_input or DEFAULT_INPUT_FILE
+    root = _create_tk_root()
 
-    df = load_patient_data(file_path)
-    missing_cols = validate_columns(df)
-    if missing_cols:
-        print(f"[ERROR] Kolom wajib berikut tidak ditemukan di file: {missing_cols}")
-        return
+    try:
+        file_path = _pick_input_file(root)
+        if not file_path:
+            print("Pemilihan file dibatalkan.")
+            return
 
-    total_rows = len(df)
-    print(f"Berhasil membaca {total_rows} baris data dari '{Path(file_path).name}'.")
+        df = load_patient_data(file_path)
+        missing_cols = validate_columns(df)
+        if missing_cols:
+            msg = f"Kolom wajib berikut tidak ditemukan di file:\n{', '.join(missing_cols)}"
+            print(f"[ERROR] {msg}")
+            messagebox.showerror("Kolom Tidak Lengkap", msg, parent=root)
+            return
 
-    logger = ResultLogger()
-    success_count = 0
-    fail_count = 0
+        total_rows = len(df)
+        print(f"Berhasil membaca {total_rows} baris data dari '{Path(file_path).name}'.")
 
-    with sync_playwright() as pw:
-        context = launch_persistent_browser(pw, headless=False)
-        page = context.pages[0] if context.pages else context.new_page()
-        page.goto(TARGET_URL)
+        logger = ResultLogger()
+        success_count = 0
+        fail_count = 0
 
-        print("\n--- LANGKAH MANUAL OPERATOR ---")
-        print("1. Silakan login ke akun SATUSEHAT Anda di browser yang terbuka.")
-        print("2. Buka halaman input formulir skrining CKG.")
-        input("3. Jika sudah siap, tekan ENTER di terminal ini untuk memulai...")
+        with sync_playwright() as pw:
+            context = launch_persistent_browser(pw, headless=False)
+            page = context.pages[0] if context.pages else context.new_page()
+            page.goto(TARGET_URL)
 
-        for idx, row in df.iterrows():
-            row_num = int(idx) + 1
-            nik = str(row.get(NIK_COLUMN, "")).strip()
-            print(f"[{row_num}/{total_rows}] Memproses NIK: {nik} ...")
+            ready = messagebox.askokcancel(
+                "Siap Memulai Automasi?",
+                f"File: {Path(file_path).name} ({total_rows} baris data)\n\n"
+                "1. Pastikan Anda sudah login di browser yang terbuka.\n"
+                "2. Pastikan sudah berada di halaman panel input.\n\n"
+                "Klik OK untuk mulai mengisi data secara otomatis.",
+                parent=root,
+            )
+            if not ready:
+                print("Proses dibatalkan oleh operator.")
+                context.close()
+                return
 
-            ok, reason = process_patient_row(page, row.to_dict())
-            logger.log_row(row_num, nik, ok, reason)
+            for idx, row in df.iterrows():
+                row_num = int(idx) + 1
+                nik = str(row.get(NIK_COLUMN, "")).strip()
+                print(f"[{row_num}/{total_rows}] Memproses NIK: {nik} ...")
 
-            if ok:
-                success_count += 1
-                print(f"   -> BERHASIL: {reason}")
-            else:
-                fail_count += 1
-                print(f"   -> GAGAL: {reason}")
+                ok, reason = process_patient_row(page, row.to_dict())
+                logger.log_row(row_num, nik, ok, reason)
 
-            if row_num < total_rows:
-                random_delay()
+                if ok:
+                    success_count += 1
+                    print(f"   -> BERHASIL: {reason}")
+                else:
+                    fail_count += 1
+                    print(f"   -> GAGAL: {reason}")
 
-        print("\n=== PROSES SELESAI ===")
-        print(f"Total: {total_rows} | Berhasil: {success_count} | Gagal: {fail_count}")
-        print(f"Log tersimpan di:\n- {logger.xlsx_path}\n- {logger.csv_path}")
-        input("Tekan ENTER untuk menutup browser...")
-        context.close()
+                if row_num < total_rows:
+                    random_delay()
+
+            summary = (
+                f"Proses selesai!\n\n"
+                f"Total Data : {total_rows}\n"
+                f"Berhasil   : {success_count}\n"
+                f"Gagal      : {fail_count}\n\n"
+                f"Log tersimpan di:\n{logger.xlsx_path}"
+            )
+            print(f"\n=== PROSES SELESAI ===\n{summary}")
+            messagebox.showinfo("Automasi Selesai", summary, parent=root)
+            context.close()
+    finally:
+        root.destroy()
 
 
 if __name__ == "__main__":
     main()
-

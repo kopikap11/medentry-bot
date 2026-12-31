@@ -1,4 +1,6 @@
-NIK,Berat_Badan,Tinggi_Badan,Tekanan_Darah_Sistolik,Tekanan_Darah_Diastolik
-3201010101900001,65,170,120,80
-3201010101920002,54,158,110,70
-
+NIK,Nama_Lengkap,Tanggal_Lahir,Jenis_Kelamin,Riwayat_Merokok,Berat_Badan,Tinggi_Badan,Tekanan_Darah_Sistolik,Tekanan_Darah_Diastolik,Catatan
+3201010101900001,Budi Santoso,1990-01-01,Laki-laki,Tidak,65,170,120,80,Kondisi baik
+3201010202920002,Siti Aminah,1992-02-02,Perempuan,Tidak,54,158,110,70,
+3201010303850003,Agus Wijaya,1985-03-03,Laki-laki,Ya,78,172,135,88,Perlu kontrol ulang
+3201010505889999,Pasien Tidak Ada,1988-05-05,Laki-laki,Tidak,60,165,120,80,Simulasi NIK tidak ditemukan
+3201010606910006,Rina Marlina,1991-06-06,Perempuan,Tidak,58,162,118,76,Normal

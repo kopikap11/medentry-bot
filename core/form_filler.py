@@ -78,6 +78,11 @@ def process_patient_row(page: Page, row: dict) -> tuple[bool, str]:
         _wait_loading_finish(page)
         random_delay()
 
+        error_sel = SELECTORS.get("error_toast", "").strip()
+        if error_sel and page.locator(error_sel).count() > 0 and page.locator(error_sel).first.is_visible():
+            err_text = page.locator(error_sel).first.inner_text().strip()
+            return False, f"Pencarian gagal: {err_text}"
+
         # 2. Pastikan data pasien sudah termuat
         marker = SELECTORS.get("patient_loaded_marker", "").strip()
         if marker:

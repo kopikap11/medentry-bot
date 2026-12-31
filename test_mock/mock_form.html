@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulasi Input Skrining Kompleks (Stress Test)</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f4f6f9;
+      margin: 0;
+      padding: 28px;
+      color: #1f2937;
+    }
+    .card {
+      max-width: 640px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px 28px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+    h1 {
+      font-size: 1.25rem;
+      margin-top: 0;
+      margin-bottom: 16px;
+      color: #0f766e;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 16px;
+    }
+    .row {
+      margin-bottom: 12px;
+    }
+    .full {
+      grid-column: 1 / -1;
+    }
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+    .radio-group {
+      display: flex;
+      gap: 16px;
+      padding-top: 4px;
+    }
+    .radio-group label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 400;
+      cursor: pointer;
+    }
+    .search-group {
+      display: flex;
+      gap: 8px;
+    }
+    button {
+      padding: 9px 18px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #0f766e;
+      color: #fff;
+    }
+    button:hover {
+      background: #115e59;
+    }
+    .hidden {
+      display: none;
+    }
+    .loading-spinner {
+      margin: 14px 0;
+      padding: 10px 14px;
+      background: #e0f2fe;
+      color: #0369a1;
+      border-radius: 8px;
+      font-size: 0.9rem;
+    }
+    .toast-success {
+      margin-top: 16px;
+      padding: 12px 14px;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    .toast-error {
+      margin-top: 16px;
+      padding: 12px 14px;
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    #log-preview {
+      margin-top: 18px;
+      max-height: 180px;
+      overflow-y: auto;
+      font-size: 0.82rem;
+      color: #475569;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Simulasi Form Kompleks (Uji Stabilitas) — Tersimpan: <span id="counter">0</span></h1>
+
+    <div class="row">
+      <label for="nik">NIK Pasien</label>
+      <div class="search-group">
+        <input id="nik" name="nik" type="text" placeholder="Masukkan 16 digit NIK..." />
+        <button type="button" onclick="handleSearch()">Cari</button>
+      </div>
+    </div>
+
+    <div id="loading" class="loading-spinner hidden">Memproses ke server simulasi...</div>
+
+    <form id="screening-form" class="hidden" onsubmit="return false;">
+      <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;" />
+
+      <div class="grid">
+        <div class="row full">
+          <label for="nama_lengkap">Nama Lengkap</label>
+          <input id="nama_lengkap" name="nama_lengkap" type="text" />
+        </div>
+
+        <div class="row">
+          <label for="tanggal_lahir">Tanggal Lahir</label>
+          <input id="tanggal_lahir" name="tanggal_lahir" type="date" />
+        </div>
+
+        <div class="row">
+          <label for="jenis_kelamin">Jenis Kelamin</label>
+          <select id="jenis_kelamin" name="jenis_kelamin">
+            <option value="">-- Pilih --</option>
+            <option value="L">Laki-laki</option>
+            <option value="P">Perempuan</option>
+          </select>
+        </div>
+
+        <div class="row full">
+          <label>Riwayat Merokok</label>
+          <div class="radio-group">
+            <label><input type="radio" name="merokok" value="Ya" /> Ya</label>
+            <label><input type="radio" name="merokok" value="Tidak" /> Tidak</label>
+          </div>
+        </div>
+
+        <div class="row">
+          <label for="berat_badan">Berat Badan (kg)</label>
+          <input id="berat_badan" name="berat_badan" type="number" />
+        </div>
+
+        <div class="row">
+          <label for="tinggi_badan">Tinggi Badan (cm)</label>
+          <input id="tinggi_badan" name="tinggi_badan" type="number" />
+        </div>
+
+        <div class="row">
+          <label for="sistolik">Tekanan Darah Sistolik</label>
+          <input id="sistolik" name="sistolik" type="number" />
+        </div>
+
+        <div class="row">
+          <label for="diastolik">Tekanan Darah Diastolik</label>
+          <input id="diastolik" name="diastolik" type="number" />
+        </div>
+
+        <div class="row full">
+          <label for="catatan">Catatan Tambahan (Opsional)</label>
+          <input id="catatan" name="catatan" type="text" />
+        </div>
+      </div>
+
+      <button type="button" onclick="handleSave()">Simpan</button>
+    </form>
+
+    <div id="toast-success" class="toast-success hidden">Berhasil disimpan</div>
+    <div id="toast-error" class="toast-error hidden">Terjadi kesalahan</div>
+
+    <div id="log-preview"></div>
+  </div>
+
+  <script>
+    const loadingEl = document.getElementById("loading");
+    const formEl = document.getElementById("screening-form");
+    const successEl = document.getElementById("toast-success");
+    const errorEl = document.getElementById("toast-error");
+    const logPreviewEl = document.getElementById("log-preview");
+    const counterEl = document.getElementById("counter");
+    let savedCount = 0;
+
+    function resetMessages() {
+      successEl.classList.add("hidden");
+      errorEl.classList.add("hidden");
+    }
+
+    function randomWait(minMs, maxMs) {
+      return Math.floor(Math.random() * (maxMs - minMs + 1)) + minMs;
+    }
+
+    function handleSearch() {
+      resetMessages();
+      const nik = document.getElementById("nik").value.trim();
+      if (!nik) {
+        errorEl.textContent = "NIK tidak boleh kosong";
+        errorEl.classList.remove("hidden");
+        return;
+      }
+
+      formEl.classList.add("hidden");
+      loadingEl.classList.remove("hidden");
+
+      setTimeout(() => {
+        loadingEl.classList.add("hidden");
+        if (nik.endsWith("9999")) {
+          errorEl.textContent = "Data pasien tidak ditemukan di server";
+          errorEl.classList.remove("hidden");
+          document.getElementById("nik").value = "";
+          return;
+        }
+        formEl.classList.remove("hidden");
+      }, randomWait(400, 1400));
+    }
+
+    function handleSave() {
+      resetMessages();
+      loadingEl.classList.remove("hidden");
+
+      setTimeout(() => {
+        loadingEl.classList.add("hidden");
+        const bb = Number(document.getElementById("berat_badan").value);
+
+        if (bb > 300) {
+          errorEl.textContent = "Nilai berat badan tidak valid (> 300 kg)";
+          errorEl.classList.remove("hidden");
+          document.getElementById("nik").value = "";
+          formEl.reset();
+          formEl.classList.add("hidden");
+          return;
+        }
+
+        successEl.textContent = "Berhasil disimpan";
+        successEl.classList.remove("hidden");
+        savedCount += 1;
+        counterEl.textContent = savedCount;
+
+        const nik = document.getElementById("nik").value.trim();
+        const nama = document.getElementById("nama_lengkap").value.trim();
+        const jk = document.getElementById("jenis_kelamin").value;
+
+        const item = document.createElement("div");
+        item.textContent = `#${savedCount} Tersimpan: ${nik} | ${nama} (${jk})`;
+        logPreviewEl.prepend(item);
+
+        setTimeout(() => {
+          document.getElementById("nik").value = "";
+          formEl.reset();
+          formEl.classList.add("hidden");
+        }, 500);
+      }, randomWait(300, 1000));
+    }
+  </script>
+</body>
+</html>
